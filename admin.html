@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Orders · love.exe</title>
+<style>
+:root{--desk:#E9E7F0;--ink:#1D1A24;--win:#FBFAF7;--bar:#B9CCE6;--cherry:#E2405A;--mute:#6E6A78}
+*{box-sizing:border-box;margin:0}
+body{background:var(--desk);color:var(--ink);font:15px/1.5 ui-monospace,Menlo,monospace;padding:16px}
+.win{max-width:900px;margin:0 auto;background:var(--win);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.tb{background:var(--bar);border-bottom:2px solid var(--ink);padding:8px 12px;font-weight:600}
+.ct{padding:16px}
+input,button{font:inherit;border:2px solid var(--ink);padding:8px 12px;background:#fff;color:var(--ink)}
+button{cursor:pointer;background:var(--win);box-shadow:2px 2px 0 var(--ink)}
+button.del{color:var(--cherry)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #ccc;vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+a{color:var(--ink)}
+#msg{color:var(--cherry);margin-top:10px;min-height:20px}
+.sum{color:var(--mute);margin-top:12px}
+@media(max-width:600px){.hide{display:none}}
+</style>
+</head>
+<body>
+<div class="win"><div class="tb">orders.exe</div><div class="ct">
+  <form class="row" id="login"><label for="key">Admin password</label><input type="password" id="key" autocomplete="current-password"><button>Open</button><button type="button" id="refresh" hidden>Refresh</button></form>
+  <p id="msg" role="alert"></p>
+  <p class="sum" id="sum"></p>
+  <table id="t" hidden><thead><tr><th>Created</th><th>Order</th><th>For</th><th class="hide">From</th><th class="hide">Edition</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);let KEY=sessionStorage.getItem('k')||'';
+async function api(p,opt={}){const r=await fetch(p,{...opt,headers:{'x-admin':KEY,'content-type':'application/json'}});const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j}
+async function load(){$('msg').textContent='';try{const {gifts}=await api('/api/list');sessionStorage.setItem('k',KEY);$('refresh').hidden=false;$('t').hidden=false;
+ $('sum').textContent=`${gifts.length} gift${gifts.length===1?'':'s'} live`;const tb=$('rows');tb.textContent='';
+ gifts.forEach(g=>{const tr=document.createElement('tr');const cells=[g.created?new Date(g.created).toLocaleString():'',g.order||'',g.to||'',g.from||'',g.theme==='xmas'?'merry.exe':'love.exe'];
+  cells.forEach((c,i)=>{const td=document.createElement('td');td.textContent=c;if(i>2)td.className='hide';tr.appendChild(td)});
+  const td=document.createElement('td');td.className='row';const a=document.createElement('a');a.href=`/g/${g.code}/`;a.target='_blank';a.textContent='Open';
+  const d=document.createElement('button');d.className='del';d.textContent='Delete';d.onclick=async()=>{if(!confirm(`Delete the gift for ${g.to}? The link stops working.`))return;try{await api('/api/delete',{method:'POST',body:JSON.stringify({code:g.code})});load()}catch(e){$('msg').textContent=e.message}};
+  td.append(a,d);tr.appendChild(td);tb.appendChild(tr)})}
+ catch(e){$('msg').textContent=e.message;sessionStorage.removeItem('k')}}
+$('login').onsubmit=e=>{e.preventDefault();KEY=$('key').value;load()};$('refresh').onclick=load;if(KEY)load();
+</script>
+</body>
+</html>

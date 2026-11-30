@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Make your love.exe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Silkscreen&display=swap">
+<style>
+:root{--desk:#E9E7F0;--dot:#D9D5E4;--ink:#1D1A24;--win:#FBFAF7;--bar:#B9CCE6;--cherry:#E2405A;--mute:#6E6A78;--ok:#2F6B57}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{min-height:100%}
+body{background:var(--desk);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:8px 8px;color:var(--ink);font:400 16px/1.5 "Pixelify Sans",ui-monospace,monospace;padding:16px 12px calc(40px + env(safe-area-inset-bottom,0px))}
+.win{max-width:560px;margin:0 auto;background:var(--win);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.tb{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;background:var(--bar);border-bottom:2px solid var(--ink)}
+.tb b{flex:1;font:400 12px/1 Silkscreen,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb span{font-size:13px;color:var(--ink)}
+.steps{display:flex;gap:4px;padding:10px 14px 0}
+.steps i{flex:1;height:6px;border:2px solid var(--ink)}.steps i.f{background:var(--ink)}
+.ct{padding:16px 16px 20px}
+h1{font:400 22px/1.2 Silkscreen,monospace;margin:4px 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin-bottom:14px}
+label{display:block;font-size:15px;margin:14px 0 6px}
+label small{color:var(--mute)}
+input[type=text],input[type=date],textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);padding:10px 12px;min-height:46px;border-radius:0;-webkit-appearance:none}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px dashed var(--cherry);outline-offset:2px}
+.count{text-align:right;color:var(--mute);font-size:13px;margin-top:4px}
+.pbtn{font:inherit;color:var(--ink);border:2px solid var(--ink);background:var(--win);padding:10px 18px;box-shadow:3px 3px 0 var(--ink);min-height:46px;cursor:pointer}
+.pbtn:active{transform:translate(3px,3px);box-shadow:none}
+.pbtn.hot{background:var(--cherry);color:#fff}
+.pbtn.ok{background:var(--bar)}
+.pbtn:disabled{opacity:.5;cursor:default}
+.nav{display:flex;justify-content:space-between;gap:10px;margin:22px -16px -20px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));position:sticky;bottom:0;background:var(--win);border-top:2px solid var(--ink)}
+.choice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.choice button{text-align:left;padding:12px}
+.choice button[aria-pressed=true]{background:var(--ink);color:var(--win)}
+.choice small{display:block;color:inherit;opacity:.75}
+.photo{border:2px solid var(--ink);padding:12px;margin-top:14px;background:#fff}
+.photo .top{display:flex;gap:12px;align-items:center}
+.thumb{width:72px;height:72px;border:2px solid var(--ink);background:var(--desk);flex:none;object-fit:cover;image-rendering:auto;display:grid;place-items:center;font-size:12px;color:var(--mute);text-align:center}
+.file{position:relative;overflow:hidden;display:inline-block}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.q{border:2px solid var(--ink);padding:12px;margin-top:14px;background:#fff}
+.opt{display:flex;gap:8px;align-items:center;margin-top:8px}
+.opt input[type=radio]{width:22px;height:22px;accent-color:var(--cherry);flex:none}
+.msg{min-height:22px;margin-top:12px;color:var(--cherry)}
+.pv{border:2px solid var(--ink);height:min(58vh,560px);width:100%;display:block;background:var(--desk)}
+.done{text-align:center}
+.link{display:flex;gap:8px;margin:14px 0}
+.link input{flex:1}
+.card{width:180px;margin:14px auto;display:block;border:2px solid var(--ink)}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<section class="win" aria-live="polite">
+  <div class="tb"><b id="ttl">make_gift.exe</b><span id="stepLbl"></span></div>
+  <div class="steps" id="steps"></div>
+  <form class="ct" id="f" novalidate></form>
+</section>
+
+<script src="/qr.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const STEPS=['Start','Names','Photos','Letter','Secret','Quiz','Ending','Preview'];
+const DEF={
+ love:{letter:"Hi {to},\n\nI built you a tiny computer.\nIt's only full of you.\n\nThank you for every ordinary day that felt like a holiday.\n\n{from}",
+  quiz:[{q:"Where was our first date?",o:["","",""],a:0},{q:"What's my go-to order?",o:["","",""],a:0},{q:"Who said 'I love you' first?",o:["You","Me","We both did"],a:0}],
+  question:"will you be my Valentine?",yes:"Best answer. See you on the 14th.",final:"Every app on this computer was made for one person.\nThanks for opening all of them."},
+ xmas:{letter:"Merry Christmas, {to}.\n\nThis year I wanted to give you something you can open more than once.\nSo I built you a tiny computer full of us.\n\n{from}",
+  quiz:[{q:"What did we drink at the Christmas market?",o:["","",""],a:0},{q:"Which Christmas film do I always pick?",o:["","",""],a:0},{q:"Who's worse at wrapping presents?",o:["You","Me","Honestly, both"],a:2}],
+  question:"will you spend Christmas with me?",yes:"Good. I've already bought the matching jumpers.",final:"Every app on this computer was made for one person.\nMerry Christmas."}};
+let S={access:params.get('k')||'',order:'',theme:'love',to:'',from:'',since:'',photos:[{},{},{}],letter:'',secret:{},codeHint:'',quiz:null,question:'',yes:'',final:'',sign:'',petName:'Mochi',code:'',edit:''};
+let step=0,TPL=null;
+
+/* draft storage (IndexedDB, photos included) */
+const DB=(()=>{let p;const db=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('loveexe',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ return{get:k=>db().then(d=>new Promise(res=>{const t=d.transaction('d').objectStore('d').get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>res(null)})).catch(()=>null),
+  set:(k,v)=>db().then(d=>new Promise(res=>{const t=d.transaction('d','readwrite');t.objectStore('d').put(v,k);t.oncomplete=res;t.onerror=res})).catch(()=>{})}})();
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>DB.set('draft',S),400)};
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fill=(t)=>t.replaceAll('{to}',S.to||'you').replaceAll('{from}',S.from||'me');
+function ensureDefaults(){const d=DEF[S.theme];if(!S.letter&&S.to.trim()&&S.from.trim()){S.letter=fill(d.letter);S.letterAuto=true}if(!S.quiz)S.quiz=JSON.parse(JSON.stringify(d.quiz));if(!S.question)S.question=d.question;if(!S.yes)S.yes=d.yes;if(!S.final)S.final=d.final;if(!S.sign)S.sign=`Love, ${S.from}`;if(!S.codeHint)S.codeHint='The day we got together, DDMM'}
+
+/* image shrink */
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+
+/* steps UI */
+const VIEWS={
+ 0:()=>`<h1>Make your tiny computer</h1><p class="lead">It takes about 10 minutes. You can try it before you publish.</p>
+  <label for="access">Access code <small>(on your Etsy PDF)</small></label><input type="text" id="access" data-k="access" autocomplete="off" autocapitalize="characters">
+  <label for="order">Etsy order number</label><input type="text" id="order" data-k="order" inputmode="numeric">
+  <label>Edition</label><div class="choice"><button type="button" class="pbtn" data-theme="love" aria-pressed="${S.theme==='love'}">love.exe<small>Love, anniversary, birthday</small></button><button type="button" class="pbtn" data-theme="xmas" aria-pressed="${S.theme==='xmas'}">merry.exe<small>Christmas, snowy desktop</small></button></div>`,
+ 1:()=>`<h1>Who is it for?</h1>
+  <label for="to">Their name</label><input type="text" id="to" data-k="to" maxlength="40">
+  <label for="from">Your name</label><input type="text" id="from" data-k="from" maxlength="40">
+  <label for="since">The day you got together</label><input type="date" id="since" data-k="since">
+  <p class="note" id="codeNote"></p>`,
+ 2:()=>`<h1>Your photos</h1><p class="lead">Up to 3. They appear one by one, from pixels to sharp.</p>${S.photos.map((p,i)=>`<div class="photo"><div class="top">${p.src?`<img class="thumb" src="${esc(p.src)}" alt="">`:`<span class="thumb">Photo ${i+1}</span>`}<span class="pbtn file">${p.src?'Change':'Add photo'}<input type="file" accept="image/*" data-photo="${i}"></span></div><label for="pt${i}">Title</label><input type="text" id="pt${i}" data-p="${i}" data-f="title" maxlength="60" value="${esc(p.title)}"><label for="pn${i}">One line about it</label><input type="text" id="pn${i}" data-p="${i}" data-f="note" maxlength="120" value="${esc(p.note)}"></div>`).join('')}`,
+ 3:()=>`<h1>Your letter</h1><p class="lead">It types itself out when they open it.</p><label for="letter">Letter</label><textarea id="letter" data-k="letter" maxlength="1500"></textarea><p class="count" id="cnt"></p>`,
+ 4:()=>`<h1>A locked surprise</h1><p class="lead">One extra photo, unlocked with the date you got together.</p><div class="photo"><div class="top">${S.secret.src?`<img class="thumb" src="${esc(S.secret.src)}" alt="">`:`<span class="thumb">Secret photo</span>`}<span class="pbtn file">${S.secret.src?'Change':'Add photo'}<input type="file" accept="image/*" data-secret="1"></span></div>
+  <label for="st">Title</label><input type="text" id="st" data-s="title" maxlength="60" value="${esc(S.secret.title)}"><label for="sn">One line about it</label><input type="text" id="sn" data-s="note" maxlength="120" value="${esc(S.secret.note)}"></div>
+  <label for="hint">Hint shown on the lock</label><input type="text" id="hint" data-k="codeHint" maxlength="60"><p class="note" id="codeNote"></p>`,
+ 5:()=>`<h1>A little quiz</h1><p class="lead">Three questions about you two. Tick the right answer.</p>${S.quiz.map((q,i)=>`<div class="q"><label for="q${i}">Question ${i+1}</label><input type="text" id="q${i}" data-q="${i}" maxlength="90" value="${esc(q.q)}">${q.o.map((o,j)=>`<div class="opt"><input type="radio" name="a${i}" aria-label="Correct answer" data-qa="${i}" value="${j}" ${q.a===j?'checked':''}><input type="text" data-qo="${i}" data-j="${j}" maxlength="50" placeholder="Answer ${j+1}" value="${esc(o)}"></div>`).join('')}</div>`).join('')}`,
+ 6:()=>`<h1>The ending</h1><label for="question">The big question <small>(after their name)</small></label><input type="text" id="question" data-k="question" maxlength="80">
+  <label for="yes">What they see after Yes</label><input type="text" id="yes" data-k="yes" maxlength="160">
+  <label for="final">Final message</label><textarea id="final" data-k="final" maxlength="300" style="min-height:100px"></textarea>
+  <label for="sign">Sign off</label><input type="text" id="sign" data-k="sign" maxlength="40">
+  <label for="pet">Desktop pet's name</label><input type="text" id="pet" data-k="petName" maxlength="16">`,
+ 7:()=>`<h1>Try it first</h1><p class="lead">Play with it below. Go back to change anything.</p><iframe class="pv" id="pv" title="Preview of your gift"></iframe>`,
+ 8:()=>`<div class="done"><h1>It's live</h1><p class="lead">Send this link to ${esc(S.to)}. It works on any phone.</p><div class="link"><input type="text" id="url" readonly><button type="button" class="pbtn ok" id="copy">Copy</button></div><div class="row"><a class="pbtn" id="open" target="_blank" rel="noopener">Open</a><button type="button" class="pbtn" id="dlcard">Save QR card</button></div><img class="card" id="card" alt="Printable QR card"><p class="note">You can edit it from this phone for 7 days. Just open this page again.</p></div>`
+};
+
+function render(){const f=$('f');ensureDefaults();
+ $('steps').innerHTML=STEPS.map((s,i)=>`<i class="${i<=Math.min(step,7)?'f':''}"></i>`).join('');$('steps').hidden=step===8;
+ $('stepLbl').textContent=step<8?`${Math.min(step,7)+1} / ${STEPS.length}`:'done';
+ f.innerHTML=VIEWS[step]()+(step<8?`<p class="msg" id="msg" role="alert"></p><div class="nav">${step?'<button type="button" class="pbtn" id="back">Back</button>':'<span></span>'}${step<7?'<button type="button" class="pbtn hot" id="next">Next</button>':`<button type="button" class="pbtn hot" id="pub">${S.code?'Update my gift':'Publish my gift'}</button>`}</div>`:'');
+ f.querySelectorAll('[data-k]').forEach(el=>{el.value=S[el.dataset.k]||''});
+ codeNote();cnt();
+ if(step===7)preview();if(step===8)done();
+ window.scrollTo(0,0);const first=f.querySelector('input,textarea');if(first&&step&&step<7)first.focus({preventScroll:true})}
+function codeNote(){const n=$('codeNote');if(!n)return;if(!S.since){n.textContent='This date becomes the code for the locked photo and the "days together" counter.';return}const d=new Date(S.since);n.textContent=`Lock code: ${String(d.getDate()).padStart(2,'0')}${String(d.getMonth()+1).padStart(2,'0')} (day and month)`}
+function cnt(){const c=$('cnt');if(c)c.textContent=`${(S.letter||'').length} / 1500`}
+const say=t=>{const m=$('msg');if(m)m.textContent=t};
+
+function valid(){
+ if(step===0){if(!S.access.trim())return'Enter the access code from your PDF.';if(!S.order.trim())return'Enter your Etsy order number.'}
+ if(step===1){if(!S.to.trim()||!S.from.trim())return'Add both names.';if(!S.since)return'Add the day you got together.'}
+ if(step===2&&!S.photos.some(p=>p.src))return'Add at least one photo.';
+ if(step===3&&!S.letter.trim())return'Write a few lines.';
+ if(step===5){for(const q of S.quiz){if(!q.q.trim()||q.o.some(o=>!o.trim()))return'Fill in every question and all three answers.'}}
+ return''}
+
+const f=$('f');
+f.addEventListener('submit',e=>e.preventDefault());
+f.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(d.k){S[d.k]=t.value;if(d.k==='letter')S.letterAuto=false;if((d.k==='to'||d.k==='from')&&S.letterAuto){S.letter='';S.letterAuto=false}if(d.k==='from'&&(!S.sign||/^Love, /.test(S.sign)))S.sign=`Love, ${t.value}`;codeNote();cnt()}
+ else if(d.p!==undefined)S.photos[+d.p][d.f]=t.value;
+ else if(d.s)S.secret[d.s]=t.value;
+ else if(d.q!==undefined)S.quiz[+d.q].q=t.value;
+ else if(d.qo!==undefined)S.quiz[+d.qo].o[+d.j]=t.value;
+ save()});
+f.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+ if(d.qa!==undefined){S.quiz[+d.qa].a=+t.value;save();return}
+ if((d.photo!==undefined||d.secret)&&t.files[0]){say('Adding photo…');try{const src=await shrink(t.files[0]);if(d.secret)S.secret.src=src;else S.photos[+d.photo].src=src;save();render()}catch{say('That photo could not be read. Try a JPG or PNG.')}}});
+f.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.theme){const was=S.theme;S.theme=b.dataset.theme;if(was!==S.theme){const d=DEF[was];['question','yes','final'].forEach(k=>{if(S[k]===d[k])S[k]=''});if(S.letter===fill(d.letter))S.letter='';if(JSON.stringify(S.quiz)===JSON.stringify(d.quiz))S.quiz=null}save();render();return}
+ if(b.id==='next'){const v=valid();if(v){say(v);return}step++;save();render()}
+ if(b.id==='back'){step--;render()}
+ if(b.id==='pub')publish()});
+
+function data(){return{theme:S.theme,to:S.to.trim(),from:S.from.trim(),since:new Date(S.since+'T12:00:00Z').toISOString(),codeHint:S.codeHint,photos:S.photos.filter(p=>p.src).map(p=>({title:p.title||'',note:p.note||'',src:p.src})),secret:S.secret,letter:S.letter,quiz:S.quiz,question:S.question,yes:S.yes,final:S.final,sign:S.sign,petName:S.petName||'Mochi'}}
+function local(d){const x=JSON.parse(JSON.stringify(d));const dt=new Date(x.since);x.code=String(dt.getUTCDate()).padStart(2,'0')+String(dt.getUTCMonth()+1).padStart(2,'0');if(!x.secret.src)x.secret.kind='night';return x}
+async function preview(){try{TPL=TPL||await (await fetch('/template?preview=1')).text();$('pv').srcdoc=TPL.replace('/*__DATA__*/null',()=>JSON.stringify(local(data())).replace(/</g,'\\u003c'))}catch{say('Could not load the preview. Check your connection.')}}
+
+async function publish(){const b=$('pub');b.disabled=true;b.textContent='Publishing…';say('');
+ try{const r=await fetch('/api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({access:S.access,order:S.order,code:S.code,edit:S.edit,data:data()})});
+  const j=await r.json().catch(()=>({error:'Something went wrong. Please try again.'}));
+  if(!r.ok)throw new Error(j.error||'Something went wrong.');
+  S.code=j.code;S.edit=j.edit;S.url=j.url;await DB.set('draft',S);step=8;render()}
+ catch(err){say(err.message);b.disabled=false;b.textContent=S.code?'Update my gift':'Publish my gift'}}
+
+/* done screen + QR card */
+function done(){$('url').value=S.url;$('open').href=S.url;
+ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(S.url);$('copy').textContent='Copied'}catch{$('url').select()}};
+ const c=card();$('card').src=c;$('dlcard').onclick=()=>{const a=document.createElement('a');a.href=c;a.download=`love-exe-card-${S.code}.png`;document.body.appendChild(a);a.click();a.remove()}}
+function card(){const W=1240,H=1748,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),xm=S.theme==='xmas';
+ x.fillStyle=xm?'#2F4A44':'#E9E7F0';x.fillRect(0,0,W,H);x.fillStyle=xm?'#3A5852':'#D9D5E4';for(let yy=0;yy<H;yy+=24)for(let xx=0;xx<W;xx+=24)x.fillRect(xx,yy,4,4);
+ x.fillStyle='#1D1A24';x.fillRect(110,150,W-220,H-300);x.fillStyle='#FBFAF7';x.fillRect(96,136,W-220,H-300);x.strokeStyle='#1D1A24';x.lineWidth=8;x.strokeRect(96,136,W-220,H-300);
+ x.fillStyle=xm?'#C9DDD3':'#B9CCE6';x.fillRect(100,140,W-228,96);x.fillStyle='#1D1A24';x.fillRect(100,236,W-228,8);
+ x.font='44px Silkscreen, monospace';x.textAlign='left';x.fillText(xm?'merry.exe':'love.exe',140,204);
+ x.textAlign='center';x.font='60px "Pixelify Sans", monospace';x.fillText(`A tiny computer for`,W/2,380);
+ let fs=120;do{x.font=`${fs}px Silkscreen, monospace`;fs-=6}while(x.measureText(S.to).width>W-340&&fs>40);x.fillText(S.to,W/2,520);
+ const q=qrcode(0,'M');q.addData(S.url);q.make();const n=q.getModuleCount(),box=620,cell=Math.floor(box/n),off=(W-cell*n)/2,top=600;
+ x.fillStyle='#1D1A24';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(off+k*cell,top+r*cell,cell,cell);
+ x.font='56px "Pixelify Sans", monospace';x.fillText('Scan to start',W/2,top+cell*n+110);x.fillStyle='#6E6A78';x.font='44px "Pixelify Sans", monospace';x.fillText(`from ${S.from}`,W/2,top+cell*n+180);
+ return c.toDataURL('image/png')}
+
+/* start: restore draft */
+DB.get('draft').then(d=>{if(d&&d.photos){S={...S,...d,access:params.get('k')||d.access||''};if(S.code&&S.url&&!params.has('new'))step=0}render()});
+}
+</script>
+</body>
+</html>
