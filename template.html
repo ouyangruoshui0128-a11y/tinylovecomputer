@@ -148,7 +148,14 @@ const DEF={to:"Emma",from:"Tom",since:"2025-03-14T19:30:00",code:"1403",codeHint
  question:"will you be my Valentine?",yes:"See you on the 14th. I booked the place with the candles.",
  final:"Every app on this computer was made for one person.\nThanks for opening all of them.",sign:"Love, Tom",petName:"Mochi",music:"",theme:"love"};
 const IN=/*__DATA__*/null;
-const D=Object.assign({},DEF,IN||{});
+const XDEF={to:"Emma",from:"Tom",since:"2025-03-14T19:30:00",code:"1403",codeHint:"The day we met, DDMM",
+ photos:[{title:"Our first winter",note:"Hot chocolate, too much whipped cream",kind:"cafe"},{title:"Christmas market",note:"You made me buy the reindeer hat",kind:"night"},{title:"Us, lately",note:"Cosiest season with you",kind:"bloom"}],
+ secret:{title:"Your real present",note:"Check under the tree on the 25th.",kind:"sunset"},
+ letter:"Merry Christmas, Emma.\n\nThis year I wanted to give you something you can open more than once.\nSo I built you a tiny computer full of us.\n\nThank you for every cosy night, every terrible Christmas film, and for being my favourite person to come home to.\n\nTom",
+ quiz:[{q:"What did we drink at the Christmas market?",o:["Mulled wine","Hot chocolate","Eggnog"],a:1},{q:"Which Christmas film do I always pick?",o:["Home Alone","Elf","Love Actually"],a:1},{q:"Who's worse at wrapping presents?",o:["You","Me","Honestly, both"],a:2}],
+ question:"will you spend Christmas with me?",yes:"Good. I've already bought the matching jumpers.",
+ final:"Every app on this computer was made for one person.\nMerry Christmas. Thanks for opening all of them.",sign:"Love, Tom",petName:"Mochi",music:"",theme:"xmas"};
+const D=Object.assign({},(!IN&&/[?&]theme=xmas/.test(location.search))?XDEF:DEF,IN||{});
 const XM=D.theme==='xmas';if(XM)document.body.classList.add('xmas');
 
 const $=id=>document.getElementById(id);
