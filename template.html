@@ -155,7 +155,36 @@ const XDEF={to:"Emma",from:"Tom",since:"2025-03-14T19:30:00",code:"1403",codeHin
  quiz:[{q:"What did we drink at the Christmas market?",o:["Mulled wine","Hot chocolate","Eggnog"],a:1},{q:"Which Christmas film do I always pick?",o:["Home Alone","Elf","Love Actually"],a:1},{q:"Who's worse at wrapping presents?",o:["You","Me","Honestly, both"],a:2}],
  question:"will you spend Christmas with me?",yes:"Good. I've already bought the matching jumpers.",
  final:"Every app on this computer was made for one person.\nMerry Christmas. Thanks for opening all of them.",sign:"Love, Tom",petName:"Mochi",music:"",theme:"xmas"};
-const D=Object.assign({},(!IN&&/[?&]theme=xmas/.test(location.search))?XDEF:DEF,IN||{});
+const QS=new URLSearchParams(location.search);
+const OCC_S={
+ birthday:{letter:"Happy birthday, {to} 🎂\n\nAnother year of you, and I still can't get enough.\nA card felt too small, so I built you a tiny computer instead.\n\nMake a wish.\n\n{from}",
+  quiz:[{q:"What did we do on your last birthday?",o:["","",""],a:0},{q:"What's your favourite cake?",o:["","",""],a:0},{q:"How old do you act?",o:["5","50","Depends on the day"],a:2}],
+  question:"birthday dinner, my treat?",yes:"Saturday, 8pm. Wear the nice shirt.",final:"Every app on this computer was made for one person.\nHappy birthday."},
+ anniversary:{letter:"Happy anniversary, {to}.\n\nAll the days since we met, in one tiny computer.\nThank you for choosing me, again and again.\n\nHere's to the next one.\n\n{from}",
+  quiz:[{q:"Where was our first date?",o:["","",""],a:0},{q:"What was the first song we both loved?",o:["","",""],a:0},{q:"Who fell first?",o:["You","Me","Same time"],a:1}],
+  question:"another year with me?",yes:"Signed, sealed, yours. Happy anniversary.",final:"Every app on this computer was made for one person.\nHappy anniversary."},
+ valentine:{letter:"Hi {to},\n\nRoses die. Chocolate gets eaten.\nSo this Valentine's I built you a tiny computer instead.\n\nEverything on it is about us.\n\n{from}",
+  quiz:[{q:"Where was our first date?",o:["","",""],a:0},{q:"What do I always order?",o:["","",""],a:0},{q:"Who said 'I love you' first?",o:["You","Me","We both did"],a:0}],
+  question:"will you be my Valentine?",yes:"Best answer. See you on the 14th.",final:"Every app on this computer was made for one person.\nHappy Valentine's Day."},
+ ldr:{letter:"Hi {to},\n\nI can't hug you from here.\nSo I built you a tiny computer you can open whenever you miss me.\n\nSee you soon.\n\n{from}",
+  quiz:[{q:"How many miles apart are we?",o:["","",""],a:0},{q:"What's the first thing we'll do when we meet?",o:["","",""],a:0},{q:"Who falls asleep first on calls?",o:["You","Me","Both, every time"],a:0}],
+  question:"count down the days with me?",yes:"Day one starts now. I love you.",final:"Every app on this computer was made for one person.\nThe distance is temporary."},
+ askout:{letter:"Hi {to},\n\nI'm not great at saying this out loud.\nSo I built you a tiny computer to say it for me.\n\nI really, really like you.\n\n{from}",
+  quiz:[{q:"Where did we first talk?",o:["","",""],a:0},{q:"What made me notice you?",o:["","",""],a:0},{q:"Have I been obvious?",o:["Not at all","A little","Extremely"],a:2}],
+  question:"will you be my girlfriend?",yes:"Best day ever. Officially yours.",final:"Every app on this computer was made for one person.\nThanks for saying yes."},
+ sorry:{letter:"Hi {to},\n\nI got it wrong, and I'm sorry.\nI didn't want to just send a text, so I built you this.\n\nYou matter more than being right.\n\n{from}",
+  quiz:[{q:"What's your favourite way to make up?",o:["","",""],a:0},{q:"What snack fixes everything?",o:["","",""],a:0},{q:"Who's the bigger idiot right now?",o:["You","Me","Definitely me"],a:2}],
+  question:"forgive me?",yes:"Thank you. Dinner's on me, and so is the washing up.",final:"Every app on this computer was made for one person.\nI'm sorry. I love you."},
+ bestie:{letter:"Hi {to},\n\nYou're my favourite person to be weird with.\nSo I built you a tiny computer full of us.\n\nThanks for everything.\n\n{from}",
+  quiz:[{q:"Where did we meet?",o:["","",""],a:0},{q:"What's our most-quoted inside joke?",o:["","",""],a:0},{q:"Who's the bad influence?",o:["You","Me","Both, equally"],a:2}],
+  question:"best friends forever?",yes:"No take-backs. Stuck with me now.",final:"Every app on this computer was made for one person.\nThanks for being my person."}};
+
+function sampleFor(o){const base=o==='xmas'?XDEF:DEF;const x=OCC_S[o];if(!x)return base;const to=QS.get('to')||base.to,from=QS.get('from')||base.from;const f=v=>v.replaceAll('{to}',to).replaceAll('{from}',from);
+ const quiz=x.quiz.map((q,i)=>({q:q.q,o:q.o.every(v=>!v)?(base.quiz[i]?base.quiz[i].o:["Yes","No","Maybe"]):q.o,a:q.o.every(v=>!v)?(base.quiz[i]?base.quiz[i].a:0):q.a}));
+ return Object.assign({},base,{to,from,letter:f(x.letter),quiz,question:x.question,yes:x.yes,final:x.final,sign:'Love, '+from})}
+const OCCP=QS.get('occ')||(/[?&]theme=xmas/.test(location.search)?'xmas':'');
+const SAMPLE=(()=>{let b=sampleFor(OCCP);if(!OCC_S[OCCP]&&(QS.get('to')||QS.get('from'))){const to=QS.get('to')||b.to,from=QS.get('from')||b.from;b=Object.assign({},b,{to,from,letter:b.letter.replaceAll(b.to,to).replaceAll(b.from,from),sign:'Love, '+from})}return b})();
+const D=Object.assign({},IN?DEF:SAMPLE,IN||{});
 const XM=D.theme==='xmas';if(XM)document.body.classList.add('xmas');
 
 const $=id=>document.getElementById(id);

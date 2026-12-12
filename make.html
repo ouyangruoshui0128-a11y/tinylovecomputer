@@ -37,6 +37,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .choice button{text-align:left;padding:12px}
 .choice button[aria-pressed=true]{background:var(--ink);color:var(--win)}
 .choice small{display:block;color:inherit;opacity:.75}
+.hint{font-size:13px;opacity:.75;margin:6px 0 0}
 .photo{border:2px solid var(--ink);padding:12px;margin-top:14px;background:#fff}
 .photo .top{display:flex;gap:12px;align-items:center}
 .thumb{width:72px;height:72px;border:2px solid var(--ink);background:var(--desk);flex:none;object-fit:cover;image-rendering:auto;display:grid;place-items:center;font-size:12px;color:var(--mute);text-align:center}
@@ -76,7 +77,41 @@ const DEF={
  xmas:{letter:"Merry Christmas, {to}.\n\nThis year I wanted to give you something you can open more than once.\nSo I built you a tiny computer full of us.\n\n{from}",
   quiz:[{q:"What did we drink at the Christmas market?",o:["","",""],a:0},{q:"Which Christmas film do I always pick?",o:["","",""],a:0},{q:"Who's worse at wrapping presents?",o:["You","Me","Honestly, both"],a:2}],
   question:"will you spend Christmas with me?",yes:"Good. I've already bought the matching jumpers.",final:"Every app on this computer was made for one person.\nMerry Christmas."}};
-let S={access:params.get('k')||'',order:'',theme:'love',to:'',from:'',since:'',photos:[{},{},{}],letter:'',secret:{},codeHint:'',quiz:null,question:'',yes:'',final:'',sign:'',petName:'Mochi',code:'',edit:''};
+
+const OCC_LIST=[
+ ['love','Just us','Love, any day','love'],
+ ['birthday','Birthday','For their birthday','love'],
+ ['anniversary','Anniversary','Years or months together','love'],
+ ['valentine','Valentine’s','Will you be my Valentine?','love'],
+ ['ldr','Long distance','Miles apart','love'],
+ ['askout','Ask them out','Will you be mine?','love'],
+ ['sorry','Apology','I’m sorry','love'],
+ ['bestie','Best friend','For your best friend','love'],
+ ['xmas','Christmas','merry.exe, snowy desktop','xmas']];
+const OCC_TEXT={
+ birthday:{letter:"Happy birthday, {to} 🎂\n\nAnother year of you, and I still can't get enough.\nA card felt too small, so I built you a tiny computer instead.\n\nMake a wish.\n\n{from}",
+  quiz:[{q:"What did we do on your last birthday?",o:["","",""],a:0},{q:"What's your favourite cake?",o:["","",""],a:0},{q:"How old do you act?",o:["5","50","Depends on the day"],a:2}],
+  question:"birthday dinner, my treat?",yes:"Saturday, 8pm. Wear the nice shirt.",final:"Every app on this computer was made for one person.\nHappy birthday."},
+ anniversary:{letter:"Happy anniversary, {to}.\n\nAll the days since we met, in one tiny computer.\nThank you for choosing me, again and again.\n\nHere's to the next one.\n\n{from}",
+  quiz:[{q:"Where was our first date?",o:["","",""],a:0},{q:"What was the first song we both loved?",o:["","",""],a:0},{q:"Who fell first?",o:["You","Me","Same time"],a:1}],
+  question:"another year with me?",yes:"Signed, sealed, yours. Happy anniversary.",final:"Every app on this computer was made for one person.\nHappy anniversary."},
+ valentine:{letter:"Hi {to},\n\nRoses die. Chocolate gets eaten.\nSo this Valentine's I built you a tiny computer instead.\n\nEverything on it is about us.\n\n{from}",
+  quiz:[{q:"Where was our first date?",o:["","",""],a:0},{q:"What do I always order?",o:["","",""],a:0},{q:"Who said 'I love you' first?",o:["You","Me","We both did"],a:0}],
+  question:"will you be my Valentine?",yes:"Best answer. See you on the 14th.",final:"Every app on this computer was made for one person.\nHappy Valentine's Day."},
+ ldr:{letter:"Hi {to},\n\nI can't hug you from here.\nSo I built you a tiny computer you can open whenever you miss me.\n\nSee you soon.\n\n{from}",
+  quiz:[{q:"How many miles apart are we?",o:["","",""],a:0},{q:"What's the first thing we'll do when we meet?",o:["","",""],a:0},{q:"Who falls asleep first on calls?",o:["You","Me","Both, every time"],a:0}],
+  question:"count down the days with me?",yes:"Day one starts now. I love you.",final:"Every app on this computer was made for one person.\nThe distance is temporary."},
+ askout:{letter:"Hi {to},\n\nI'm not great at saying this out loud.\nSo I built you a tiny computer to say it for me.\n\nI really, really like you.\n\n{from}",
+  quiz:[{q:"Where did we first talk?",o:["","",""],a:0},{q:"What made me notice you?",o:["","",""],a:0},{q:"Have I been obvious?",o:["Not at all","A little","Extremely"],a:2}],
+  question:"will you be my girlfriend?",yes:"Best day ever. Officially yours.",final:"Every app on this computer was made for one person.\nThanks for saying yes."},
+ sorry:{letter:"Hi {to},\n\nI got it wrong, and I'm sorry.\nI didn't want to just send a text, so I built you this.\n\nYou matter more than being right.\n\n{from}",
+  quiz:[{q:"What's your favourite way to make up?",o:["","",""],a:0},{q:"What snack fixes everything?",o:["","",""],a:0},{q:"Who's the bigger idiot right now?",o:["You","Me","Definitely me"],a:2}],
+  question:"forgive me?",yes:"Thank you. Dinner's on me, and so is the washing up.",final:"Every app on this computer was made for one person.\nI'm sorry. I love you."},
+ bestie:{letter:"Hi {to},\n\nYou're my favourite person to be weird with.\nSo I built you a tiny computer full of us.\n\nThanks for everything.\n\n{from}",
+  quiz:[{q:"Where did we meet?",o:["","",""],a:0},{q:"What's our most-quoted inside joke?",o:["","",""],a:0},{q:"Who's the bad influence?",o:["You","Me","Both, equally"],a:2}],
+  question:"best friends forever?",yes:"No take-backs. Stuck with me now.",final:"Every app on this computer was made for one person.\nThanks for being my person."}};
+const P=(o=S.occ)=>Object.assign({},DEF[(OCC_LIST.find(x=>x[0]===o)||OCC_LIST[0])[3]],OCC_TEXT[o]||{});
+let S={access:params.get('k')||'',order:'',occ:'love',theme:'love',to:'',from:'',since:'',photos:[{},{},{}],letter:'',secret:{},codeHint:'',quiz:null,question:'',yes:'',final:'',sign:'',petName:'Mochi',code:'',edit:''};
 let step=0,TPL=null;
 
 /* draft storage (IndexedDB, photos included) */
@@ -87,7 +122,7 @@ let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>DB.set('draft
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fill=(t)=>t.replaceAll('{to}',S.to||'you').replaceAll('{from}',S.from||'me');
-function ensureDefaults(){const d=DEF[S.theme];if(!S.letter&&S.to.trim()&&S.from.trim()){S.letter=fill(d.letter);S.letterAuto=true}if(!S.quiz)S.quiz=JSON.parse(JSON.stringify(d.quiz));if(!S.question)S.question=d.question;if(!S.yes)S.yes=d.yes;if(!S.final)S.final=d.final;if(!S.sign)S.sign=`Love, ${S.from}`;if(!S.codeHint)S.codeHint='The day we got together, DDMM'}
+function ensureDefaults(){const d=P();if(!S.letter&&S.to.trim()&&S.from.trim()){S.letter=fill(d.letter);S.letterAuto=true}if(!S.quiz)S.quiz=JSON.parse(JSON.stringify(d.quiz));if(!S.question)S.question=d.question;if(!S.yes)S.yes=d.yes;if(!S.final)S.final=d.final;if(!S.sign)S.sign=`Love, ${S.from}`;if(!S.codeHint)S.codeHint='The day we got together, DDMM'}
 
 /* image shrink */
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
@@ -97,7 +132,7 @@ const VIEWS={
  0:()=>`<h1>Make your tiny computer</h1><p class="lead">It takes about 10 minutes. You can try it before you publish.</p>
   <label for="access">Access code <small>(on your Etsy PDF)</small></label><input type="text" id="access" data-k="access" autocomplete="off" autocapitalize="characters">
   <label for="order">Etsy order number</label><input type="text" id="order" data-k="order" inputmode="numeric">
-  <label>Edition</label><div class="choice"><button type="button" class="pbtn" data-theme="love" aria-pressed="${S.theme==='love'}">love.exe<small>Love, anniversary, birthday</small></button><button type="button" class="pbtn" data-theme="xmas" aria-pressed="${S.theme==='xmas'}">merry.exe<small>Christmas, snowy desktop</small></button></div>`,
+  <label>What's the occasion?</label><div class="choice occ">${OCC_LIST.map(([k,t,sub])=>`<button type="button" class="pbtn" data-occ="${k}" aria-pressed="${S.occ===k}">${t}<small>${sub}</small></button>`).join('')}</div><p class="hint">This sets the starting letter and questions. You can change every word later.</p>`,
  1:()=>`<h1>Who is it for?</h1>
   <label for="to">Their name</label><input type="text" id="to" data-k="to" maxlength="40">
   <label for="from">Your name</label><input type="text" id="from" data-k="from" maxlength="40">
@@ -151,7 +186,7 @@ f.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  if(d.qa!==undefined){S.quiz[+d.qa].a=+t.value;save();return}
  if((d.photo!==undefined||d.secret)&&t.files[0]){say('Adding photo…');try{const src=await shrink(t.files[0]);if(d.secret)S.secret.src=src;else S.photos[+d.photo].src=src;save();render()}catch{say('That photo could not be read. Try a JPG or PNG.')}}});
 f.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.theme){const was=S.theme;S.theme=b.dataset.theme;if(was!==S.theme){const d=DEF[was];['question','yes','final'].forEach(k=>{if(S[k]===d[k])S[k]=''});if(S.letter===fill(d.letter))S.letter='';if(JSON.stringify(S.quiz)===JSON.stringify(d.quiz))S.quiz=null}save();render();return}
+ if(b.dataset.occ){const was=P();S.occ=b.dataset.occ;S.theme=(OCC_LIST.find(x=>x[0]===S.occ)||OCC_LIST[0])[3];['question','yes','final'].forEach(k=>{if(S[k]===was[k])S[k]=''});if(S.letter===fill(was.letter))S.letter='';if(JSON.stringify(S.quiz)===JSON.stringify(was.quiz))S.quiz=null;save();render();return}
  if(b.id==='next'){const v=valid();if(v){say(v);return}step++;save();render()}
  if(b.id==='back'){step--;render()}
  if(b.id==='pub')publish()});
@@ -184,7 +219,7 @@ function card(){const W=1240,H=1748,c=document.createElement('canvas');c.width=W
  return c.toDataURL('image/png')}
 
 /* start: restore draft */
-DB.get('draft').then(d=>{if(d&&d.photos){S={...S,...d,access:params.get('k')||d.access||''};if(S.code&&S.url&&!params.has('new'))step=0}render()});
+DB.get('draft').then(d=>{const po=params.get('occ');if(d&&d.photos){S={...S,...d,access:params.get('k')||d.access||''};if(!S.occ)S.occ=S.theme==='xmas'?'xmas':'love';if(S.code&&S.url&&!params.has('new'))step=0}if(po&&OCC_LIST.some(x=>x[0]===po)&&!(d&&d.to)){S.occ=po;S.theme=(OCC_LIST.find(x=>x[0]===po))[3]}render()});
 }
 </script>
 </body>
