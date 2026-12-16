@@ -129,9 +129,7 @@ function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL
 
 /* steps UI */
 const VIEWS={
- 0:()=>`<h1>Make your tiny computer</h1><p class="lead">It takes about 10 minutes. You can try it before you publish.</p>
-  <label for="access">Access code <small>(on your Etsy PDF)</small></label><input type="text" id="access" data-k="access" autocomplete="off" autocapitalize="characters">
-  <label for="order">Etsy order number</label><input type="text" id="order" data-k="order" inputmode="numeric">
+ 0:()=>`<h1>Make your tiny computer</h1><p class="lead">Free to make and try. It takes about 10 minutes. You only pay when you're ready to send it.</p>
   <label>What's the occasion?</label><div class="choice occ">${OCC_LIST.map(([k,t,sub])=>`<button type="button" class="pbtn" data-occ="${k}" aria-pressed="${S.occ===k}">${t}<small>${sub}</small></button>`).join('')}</div><p class="hint">This sets the starting letter and questions. You can change every word later.</p>`,
  1:()=>`<h1>Who is it for?</h1>
   <label for="to">Their name</label><input type="text" id="to" data-k="to" maxlength="40">
@@ -149,7 +147,12 @@ const VIEWS={
   <label for="final">Final message</label><textarea id="final" data-k="final" maxlength="300" style="min-height:100px"></textarea>
   <label for="sign">Sign off</label><input type="text" id="sign" data-k="sign" maxlength="40">
   <label for="pet">Desktop pet's name</label><input type="text" id="pet" data-k="petName" maxlength="16">`,
- 7:()=>`<h1>Try it first</h1><p class="lead">Play with it below. Go back to change anything.</p><iframe class="pv" id="pv" title="Preview of your gift"></iframe>`,
+ 7:()=>`<h1>Try it first</h1><p class="lead">Play with it below. Go back to change anything.</p><iframe class="pv" id="pv" title="Preview of your gift"></iframe>
+  <div class="q buy"><h1 style="font-size:18px">Ready to send it?</h1>
+  <label for="access">Access code <small>(on your PDF)</small></label><input type="text" id="access" data-k="access" autocomplete="off" autocapitalize="characters">
+  <label for="order">Order number <small>(optional)</small></label><input type="text" id="order" data-k="order">
+  <p class="note">No code yet? Get one for £9.60${Date.now()<Date.UTC(2026,11,25)?' (20% off till Christmas)':''}. It arrives instantly as a PDF. Your gift stays saved on this phone, so come back here and paste the code.</p>
+  <div class="row" style="justify-content:flex-start;margin-top:10px"><a class="pbtn hot" id="buyPh" target="_blank" rel="noopener" href="${S.theme==='xmas'?'https://payhip.com/b/tw64j':'https://payhip.com/b/D0nZm'}">Get my code</a><a class="pbtn" id="buyEt" target="_blank" rel="noopener" href="https://www.etsy.com/shop/TinyLoveLab">Buy on Etsy</a></div></div>`,
  8:()=>`<div class="done"><h1>It's live</h1><p class="lead">Send this link to ${esc(S.to)}. It works on any phone.</p><div class="link"><input type="text" id="url" readonly><button type="button" class="pbtn ok" id="copy">Copy</button></div><div class="row"><a class="pbtn" id="open" target="_blank" rel="noopener">Open</a><button type="button" class="pbtn" id="dlcard">Save QR card</button></div><img class="card" id="card" alt="Printable QR card"><p class="note">You can edit it from this phone for 7 days. Just open this page again.</p></div>`
 };
 
@@ -166,7 +169,6 @@ function cnt(){const c=$('cnt');if(c)c.textContent=`${(S.letter||'').length} / 1
 const say=t=>{const m=$('msg');if(m)m.textContent=t};
 
 function valid(){
- if(step===0){if(!S.access.trim())return'Enter the access code from your PDF.';if(!S.order.trim())return'Enter your Etsy order number.'}
  if(step===1){if(!S.to.trim()||!S.from.trim())return'Add both names.';if(!S.since)return'Add the day you got together.'}
  if(step===2&&!S.photos.some(p=>p.src))return'Add at least one photo.';
  if(step===3&&!S.letter.trim())return'Write a few lines.';
@@ -185,7 +187,8 @@ f.addEventListener('input',e=>{const t=e.target,d=t.dataset;
 f.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  if(d.qa!==undefined){S.quiz[+d.qa].a=+t.value;save();return}
  if((d.photo!==undefined||d.secret)&&t.files[0]){say('Adding photo…');try{const src=await shrink(t.files[0]);if(d.secret)S.secret.src=src;else S.photos[+d.photo].src=src;save();render()}catch{say('That photo could not be read. Try a JPG or PNG.')}}});
-f.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+f.addEventListener('click',e=>{const a=e.target.closest('#buyPh,#buyEt');if(a){S.buying=true;DB.set('draft',S);return}
+ const b=e.target.closest('button');if(!b)return;
  if(b.dataset.occ){const was=P();S.occ=b.dataset.occ;S.theme=(OCC_LIST.find(x=>x[0]===S.occ)||OCC_LIST[0])[3];['question','yes','final'].forEach(k=>{if(S[k]===was[k])S[k]=''});if(S.letter===fill(was.letter))S.letter='';if(JSON.stringify(S.quiz)===JSON.stringify(was.quiz))S.quiz=null;save();render();return}
  if(b.id==='next'){const v=valid();if(v){say(v);return}step++;save();render()}
  if(b.id==='back'){step--;render()}
@@ -195,7 +198,7 @@ function data(){return{theme:S.theme,to:S.to.trim(),from:S.from.trim(),since:new
 function local(d){const x=JSON.parse(JSON.stringify(d));const dt=new Date(x.since);x.code=String(dt.getUTCDate()).padStart(2,'0')+String(dt.getUTCMonth()+1).padStart(2,'0');if(!x.secret.src)x.secret.kind='night';return x}
 async function preview(){try{TPL=TPL||await (await fetch('/template?preview=1')).text();$('pv').srcdoc=TPL.replace('/*__DATA__*/null',()=>JSON.stringify(local(data())).replace(/</g,'\\u003c'))}catch{say('Could not load the preview. Check your connection.')}}
 
-async function publish(){const b=$('pub');b.disabled=true;b.textContent='Publishing…';say('');
+async function publish(){const b=$('pub');if(!S.access.trim()){say('Add your access code first. No code yet? Tap "Get my code" below.');$('access').focus();return}b.disabled=true;b.textContent='Publishing…';say('');
  try{const r=await fetch('/api/publish',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({access:S.access,order:S.order,code:S.code,edit:S.edit,data:data()})});
   const j=await r.json().catch(()=>({error:'Something went wrong. Please try again.'}));
   if(!r.ok)throw new Error(j.error||'Something went wrong.');
@@ -219,7 +222,7 @@ function card(){const W=1240,H=1748,c=document.createElement('canvas');c.width=W
  return c.toDataURL('image/png')}
 
 /* start: restore draft */
-DB.get('draft').then(d=>{const po=params.get('occ');if(d&&d.photos){S={...S,...d,access:params.get('k')||d.access||''};if(!S.occ)S.occ=S.theme==='xmas'?'xmas':'love';if(S.code&&S.url&&!params.has('new'))step=0}if(po&&OCC_LIST.some(x=>x[0]===po)&&!(d&&d.to)){S.occ=po;S.theme=(OCC_LIST.find(x=>x[0]===po))[3]}render()});
+DB.get('draft').then(d=>{const po=params.get('occ');if(d&&d.photos){S={...S,...d,access:params.get('k')||d.access||''};if(!S.occ)S.occ=S.theme==='xmas'?'xmas':'love';if(S.code&&S.url&&!params.has('new'))step=0;else if(!S.code&&(S.buying||params.get('k'))&&S.to&&S.photos.some(p=>p.src)&&S.since)step=7}if(po&&OCC_LIST.some(x=>x[0]===po)&&!(d&&d.to)){S.occ=po;S.theme=(OCC_LIST.find(x=>x[0]===po))[3]}render()});
 }
 </script>
 </body>
